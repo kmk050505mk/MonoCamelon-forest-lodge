@@ -369,3 +369,48 @@ addEventListener('scroll',()=>{if(!ticking){requestAnimationFrame(updateScroll);
   } else { armed = true; inView = true; }
   render();
 })();
+
+/* 실제 플레이 영상: 화면에 보일 때만 반복 재생. 움직임 끔이면 자동 재생하지 않고 재생 버튼 */
+(function () {
+  var clips = document.querySelectorAll('.play-clip');
+  if (!clips.length) return;
+  clips.forEach(function (clip) {
+    var video = clip.querySelector('video'), btn = clip.querySelector('.play-toggle'), inView = false;
+    function sync() {
+      var auto = !reduced();
+      btn.hidden = auto;
+      if (auto && inView) { video.preload = 'auto'; var p = video.play(); if (p && p.catch) p.catch(function () { btn.hidden = false; }); }
+      else if (auto || !inView) video.pause();
+      btn.lastChild.textContent = video.paused ? ' 영상 재생' : ' 일시 정지';
+      btn.firstChild.textContent = video.paused ? '▶' : '❚❚';
+    }
+    btn.addEventListener('click', function () { if (video.paused) video.play(); else video.pause(); });
+    video.addEventListener('play', sync); video.addEventListener('pause', sync);
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(function (entries) { inView = entries[0].intersectionRatio >= 0.35; sync(); }, { threshold: [0, 0.35, 0.7] }).observe(clip);
+    } else { inView = true; }
+    systemReduce.addEventListener && systemReduce.addEventListener('change', sync);
+    if (typeof motionToggle !== 'undefined') motionToggle.addEventListener('click', function () { setTimeout(sync, 0); });
+    sync();
+  });
+})();
+
+/* 방 탭: 고른 방의 실제 게임 화면으로 바꿈 */
+(function () {
+  var img = document.getElementById('room-shot-img');
+  if (!img) return;
+  var shots = {
+    living: '벽난로 앞 소파와 안락의자, 둥근 러그가 놓인 산장 거실의 실제 게임 화면',
+    kitchen: '붉은 타일 바닥에 조리대와 화덕, 높은 의자가 놓인 공동 주방의 실제 게임 화면',
+    workshop: '실타래 선반과 물레, 이층 침대가 보이는 2층 작업실의 실제 게임 화면',
+    loft: '방석과 쿠션, 낮은 침상과 난간이 있는 다락의 실제 게임 화면'
+  };
+  document.querySelectorAll('[data-room]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var k = b.dataset.room;
+      if (!shots[k]) return;
+      img.src = 'assets/rooms/' + k + '.webp';
+      img.alt = shots[k];
+    });
+  });
+})();
